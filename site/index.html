@@ -233,6 +233,7 @@ details.feeds .st2{font-size:10.5px}
 .tabs{flex-basis:100%;display:flex;gap:2px;margin:2px 0 -16px;overflow-x:auto;scrollbar-width:none}
 .tabs a{color:rgba(255,255,255,.66);text-decoration:none;font-size:13px;font-weight:500;letter-spacing:.02em;padding:9px 14px 10px;border-bottom:3px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s}
 .tabs a:hover{color:#fff}
+.tabs a[hidden]{display:none}
 .tabs a.on{color:#fff;border-bottom-color:var(--green)}
 .tabs:empty{display:none}
 /* source labels: quiet dot + word instead of boxed badges; hover still gives the detail */
@@ -261,6 +262,28 @@ details.feeds .st2{font-size:10.5px}
 .holnote{font-size:11.5px;color:var(--muted)}
 .badge-in.bad{color:var(--bad);background:var(--bad-bg)} .badge-in.warn{color:var(--warn);background:var(--warn-bg)}
 .hol-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* ---------- weekly inputs + rock (Dec 2026) ---------- */
+.kpi .lines.sub2{margin-top:0}
+.prelim{font-size:11px;color:var(--warn)}
+.rocktag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--s1);margin-bottom:3px}
+.rockv{font-size:33px;font-weight:600;line-height:1.05}
+#rock{align-self:start}
+#inputs{padding-top:18px;padding-bottom:40px}
+#inputs h2{font:600 20px/1.2 Jost,system-ui,sans-serif}
+#inputs .lead{color:var(--muted);font-size:13px;margin-top:-20px;max-width:760px}
+#inputs .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#inputs label{font-size:12.5px;color:var(--ink2)}
+#inputs input,#inputs select{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--axis);border-radius:6px;padding:7px 9px;width:100%}
+#inputs .bar select{width:auto}
+#inputs table{width:100%;border-collapse:collapse;font-size:13.5px}
+#inputs th{font-size:12px;font-weight:600;color:var(--ink2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+#inputs td{padding:6px 8px;border-bottom:1px solid var(--grid)}
+#inputs td input{max-width:120px}
+#inputs .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+#inputs .fg label{display:flex;flex-direction:column;gap:4px}
+#inputs button{font:inherit;font-size:14px;font-weight:600;background:var(--navy);color:#fff;border:0;border-radius:7px;padding:9px 16px;cursor:pointer}
+#inputs button:disabled{opacity:.5;cursor:default}
+#inputs .msg{font-size:13px;color:var(--ink2)} #inputs .msg.bad{color:var(--bad)} #inputs .msg.good{color:var(--good)}
 </style>
 </head>
 <body>
@@ -316,6 +339,30 @@ details.feeds .st2{font-size:10.5px}
   <div id="u-body">Loading…</div>
 </main>
 
+<main class="wrap" id="inputs" hidden>
+  <h2>Weekly inputs</h2>
+  <div class="lead">The two things no system feeds. Saving updates the scorecard for everyone the next time they open or refresh it, and earlier entries are kept.</div>
+  <section class="panel">
+    <div class="ph"><div><h3>Google reviews</h3><div class="sub">New reviews are worked out from the change in total reviews</div></div></div>
+    <div class="bar"><label for="in-week">Week</label><select id="in-week"></select></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Taproom</th><th>Stars this week</th><th>Overall rating</th><th>Total reviews</th><th>New reviews</th></tr></thead><tbody id="in-rev"></tbody></table></div>
+    <div class="bar"><button type="button" id="in-rev-save">Save reviews</button><span class="msg" id="in-rev-msg" role="status"></span></div>
+  </section>
+  <section class="panel">
+    <div class="ph"><div><h3>Rock of the quarter</h3><div class="sub">Set after the quarterly; update the current number whenever it moves</div></div></div>
+    <div class="bar"><label for="in-q">Quarter</label><select id="in-q"></select></div>
+    <div class="fg">
+      <label>Rock<input id="rk-title" maxlength="80"></label>
+      <label>Owner<input id="rk-owner" maxlength="60"></label>
+      <label>What we measure<input id="rk-metric" maxlength="80"></label>
+      <label>Goal<input id="rk-goal" maxlength="40"></label>
+      <label>Current<input id="rk-actual" maxlength="40"></label>
+      <label>Status<select id="rk-status"><option value="">Not set</option><option>On track</option><option>At risk</option><option>Off track</option><option>Done</option></select></label>
+    </div>
+    <div class="bar"><button type="button" id="in-rk-save">Save Rock</button><span class="msg" id="in-rk-msg" role="status"></span></div>
+  </section>
+</main>
+
 <main class="wrap" id="app">
   <div class="note" id="sample-note">Framework preview. Every figure is a placeholder shaped like the leadership wireframe until the Store Director Portal and Sales Portal feeds are switched on. Labels show where each number comes from: <span class="src feed" title="System feed">Feed</span> is pulled automatically; <span class="src sheet" title="Spreadsheet">Sheet</span> is typed into the Leadership Scorecard workbook and is only as current as its last edit.</div>
   <div class="filter" id="filter"><span>Filtered view: highlighting <b id="f-loc"></b> across revenue vs goal, revenue mix, the efficiency quadrant, guest traffic and holiday pacing.</span><button type="button" id="f-reset">Reset to all</button></div>
@@ -337,13 +384,14 @@ details.feeds .st2{font-size:10.5px}
         <div class="lines num"><div><span>COGS %</span><span id="l-cogs"></span></div><div><span>Food cost %</span><span id="l-food"></span></div><div><span>Direct labor %</span><span id="l-labor"></span></div></div>
       </div>
       <div class="panel kpi">
-        <div class="top"><span class="lbl">YTD distribution volume</span><span class="srcs"><span class="src feed" title="YTD volume, YoY growth and brand progress: VIP depletions, Sales Portal daily VIP refresh">Feed</span><span class="src sheet" title="Brand full-year goals only: Top Priorities tab of the Leadership Scorecard workbook (VIP carries no goals)">Sheet</span></span></div>
+        <div class="top"><span class="lbl">Sold to retailers <span class="unit" id="u-dist"></span></span><span class="srcs"><span class="src feed" title="Case equivalents sold to retailers (VIP depletions) and POD growth (VIP effective placements): Sales Portal daily VIP refresh. VIP weeks run Sunday to Saturday.">Feed</span><span class="src sheet" title="Brand full-year goals only: Top Priorities tab of the Leadership Scorecard workbook (VIP carries no goals)">Sheet</span></span></div>
         <div class="row"><div class="val num" id="k-dist">—</div><svg class="spark" id="sp-dist" aria-hidden="true"></svg></div>
         <span class="pill" id="p-dist"></span>
-        <div class="lines num" id="l-brands"></div>
+        <div class="lines num" id="l-dist2"></div>
+        <div class="lines sub2 num" id="l-brands"></div>
       </div>
       <div class="panel kpi">
-        <div class="top"><span class="lbl">Google reputation</span><span class="srcs"><span class="src sheet" title="Google ratings and review counts: Typed into the Leadership Scorecard workbook each week; not a system feed">Sheet</span></span></div>
+        <div class="top"><span class="lbl">Google reputation</span><span class="srcs"><span class="src sheet" title="Google ratings and review counts: typed each week (Weekly inputs tab; the workbook for weeks nobody has entered there)">Typed</span></span></div>
         <div class="row"><div class="val num" id="k-rep">—</div><svg class="spark" id="sp-rep" aria-hidden="true"></svg></div>
         <span class="pill" id="p-rep"></span>
         <div class="lines num"><div><span id="l-topn">Top</span><span id="l-top"></span></div><div><span id="l-watchn">Watch</span><span id="l-watch"></span></div></div>
@@ -382,7 +430,7 @@ details.feeds .st2{font-size:10.5px}
 
   <!-- ===================== TIER 3 ===================== -->
   <section class="tier">
-    <div class="tier-h"><h2>Tier 3 — Growth Engines &amp; Q4 Initiatives</h2><span>Strategic priorities &amp; seasonal pacing</span></div>
+    <div class="tier-h"><h2 id="t3-h">Tier 3 — Growth Engines &amp; Initiatives</h2><span>Strategic priorities &amp; seasonal pacing</span></div>
     <div class="grid2 t3">
       <div class="panel">
         <div class="ph"><div><h3>Distribution &amp; POD expansion</h3><div class="sub">YTD case growth and retail footprint</div></div><div class="srcs"><span class="src feed" title="In/outside-state case growth and POD counts (VIP effective placements, YTD vs same period LY): Sales Portal daily VIP refresh">Feed</span><span class="src sheet" title="Growth goals only: Leadership Scorecard workbook (VIP carries no goals)">Sheet</span></div></div>
@@ -391,8 +439,9 @@ details.feeds .st2{font-size:10.5px}
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;padding-top:12px;border-top:1px solid var(--grid)" id="pods"></div>
         <div class="statelist num" id="states"></div>
       </div>
-      <div class="panel">
-        <div class="ph"><div><h3 id="h-hol">Holiday pacing</h3><div class="sub" id="s-hol"></div></div><div class="srcs"><span class="src feed" title="This season’s guests: Toast via the Store Director Portal pipeline (Toast, MarginEdge, Tripleseat), refreshed nightly">Feed</span><span class="src sheet" title="Weekly goals and last season: VMBG Targets tab. Typed into the Leadership Scorecard workbook each week; not a system feed">Sheet</span></div></div>
+      <div class="panel" id="rock" hidden></div>
+      <div class="panel" id="hol">
+        <div class="ph"><div><span class="rocktag" id="hol-rock"></span><h3 id="h-hol">Holiday pacing</h3><div class="sub" id="s-hol"></div></div><div class="srcs"><span class="src feed" title="This season’s guests: Toast via the Store Director Portal pipeline (Toast, MarginEdge, Tripleseat), refreshed nightly">Feed</span><span class="src sheet" title="Weekly goals and last season: VMBG Targets tab. Typed into the Leadership Scorecard workbook each week; not a system feed">Sheet</span></div></div>
         <div class="hol-head"><span class="badge-in num" id="hol-pace"></span><span class="total-chip num" id="hol-target"></span></div>
         <div class="chartbox" style="min-height:220px"><canvas id="ch-hol" role="img" aria-label="Cumulative holiday guest visits this season against last season and the goal"></canvas></div>
         <div class="cards" id="hol-cards"></div>
@@ -414,7 +463,7 @@ details.feeds .st2{font-size:10.5px}
         <tr><td>Direct labor %</td><td>Hourly labor cost (regular + overtime at 1.5×) ÷ net sales</td><td>Store Director Portal — Toast time entries</td><td><span class="st ok">Available</span></td></tr>
         <tr><td>Prime cost %</td><td>COGS % + direct labor %, weighted by sales</td><td>Derived</td><td><span class="st part">Provisional</span></td></tr>
         <tr><td>Guests, avg check</td><td>Guest count on orders; net sales ÷ guests</td><td>Store Director Portal — Toast</td><td><span class="st ok">Available</span></td></tr>
-        <tr><td>Google rating, reviews</td><td>Each taproom’s score for the week, review counts</td><td>Leadership Scorecard workbook, “2026 Leadership Scorecard” tab (typed in weekly)</td><td><span class="st part">Spreadsheet</span></td></tr>
+        <tr><td>Google rating, reviews</td><td>Each taproom’s score for the week, review counts</td><td>Typed on the Weekly inputs tab; the workbook for weeks not entered there</td><td><span class="st part">Typed</span></td></tr>
         <tr><td>Distribution volume, brand progress</td><td>Distributor depletions to retail in case equivalents, year to date vs same span last year</td><td>Sales Portal — VIP Rolling Scorecard export</td><td><span class="st ok">Available</span></td></tr>
         <tr><td>In-state / out-of-state growth</td><td>YTD case growth for the home state and for everywhere else</td><td>Sales Portal — VIP Rolling Scorecard export</td><td><span class="st ok">Available</span></td></tr>
         <tr><td>POD count</td><td>Points of distribution in and outside Iowa, vs prior year</td><td>Sales Portal — VIP Yearly Distributor Data (effective placements, YTD vs same period LY, by distributor state). The sheet&#39;s Pod Count uses a different definition.</td><td><span class="st ok">Available</span></td></tr>
@@ -425,7 +474,6 @@ details.feeds .st2{font-size:10.5px}
     <h3>Open items</h3>
     <ul>
       <li>Spreadsheet items are only as current as the workbook. The “2026 Leadership Scorecard” tab holds one week at a time, so their history builds up from the weeks this site has captured.</li>
-      <li>Google reviews could become a feed through the Google Business Profile API.</li>
       <li>Brewery distro revenue could become a feed from Ekos invoices (the Sales Portal already downloads them, from May 2026).</li>
       <li>Access: Google sign-in + encrypted bundles like the other portals, before any real number is published.</li>
     </ul>
@@ -558,7 +606,7 @@ details.feeds .st2{font-size:10.5px}
     vip: ['feed', 'VIP', 'VIP depletions / placements via the Sales Portal daily refresh'],
     thanx: ['feed', 'Thanx via Toast', 'Thanx members identified on Toast checks and promo redemptions as Toast discounts, via the Store Director Portal'],
     sheet: ['sheet', 'Sheet', 'Leadership Scorecard workbook'],
-    google: ['none', 'Google — not connected', 'Shown from the workbook until the Places API is connected'],
+    revs: ['typed', 'Typed weekly', 'Weekly inputs tab; the Leadership Scorecard workbook for weeks not entered there'],
     typed: ['typed', 'Typed target', "Add it to an 'Exec Targets' tab in the Leadership Scorecard workbook (column A name, B target, C actual)"],
     none: ['none', 'Not connected', 'No platform connected for this yet'],
   };
@@ -646,6 +694,17 @@ details.feeds .st2{font-size:10.5px}
     const rows = PW.filter((r) => r.week_start === wk && f(r.state)), ty = sum(rows, (r) => r.placements), ly = sum(rows, (r) => r.placements_ly);
     return ly ? { g: (ty / ly - 1) * 100, n: ty, asOf: rows[0].as_of } : null;
   }
+  // Week-over-week change in total PODs. PODs are a year-to-date count, so only snapshots from the same year compare.
+  function podGrowth(w) {
+    const at = (x) => PW.filter((r) => r.week_start === x), snaps = [...new Set(PW.map((r) => r.week_start))].sort();
+    const i = snaps.indexOf(w); if (i < 1) return null;
+    const a = at(w), b = at(snaps[i - 1]), to = a[0].as_of, from = b[0].as_of;
+    if (to.slice(0, 4) !== from.slice(0, 4)) return null;
+    const n = sum(a, (r) => r.placements);
+    return { n, d: n - sum(b, (r) => r.placements), from, to, days: Math.round((D(to) - D(from)) / 864e5) };
+  }
+  // Distributors finish reporting a week on the Monday after it, so it settles in Tuesday morning's build.
+  const isPrelim = (w) => { const b = new Date(CFG.updated + ' UTC'); return !isNaN(b) && iso(b) < addDays(w, 8); };
   const loyalAt = (ws) => { const r = LW.filter((x) => x.location === 'All' && ws.includes(x.week_start)).sort((a, b) => (a.week_start < b.week_start ? 1 : -1)); return r.length ? { ...r[0], first: sum(r, (x) => x.first_seen) } : null; };
   const RE_PINT = /free\s*pint/i, RE_SAMPLER = /sampler/i, RE_PENNY = /(\$?0?\.01|penny|1\s*cent)/i;
   const promoAgg = (ws, re) => (DSW.length ? sum(DSW.filter((r) => r.location === 'All' && ws.includes(r.week_start) && re.test(r.name)), (r) => r.n) : null);
@@ -694,7 +753,7 @@ details.feeds .st2{font-size:10.5px}
     const body = rows.length ? `<table class="xt"><thead><tr><th></th><th>Avg stars</th><th>Reviews</th><th>Ct H/(L) LCW</th></tr></thead><tbody>${
       ORDER.map((l) => { const r = rows.find((x) => x.location === l); return r ? `<tr><td>${SHORT[l]}</td><td>${fin(r.rating) ? r.rating.toFixed(1) : '—'}${dt(fin(r.rating) ? r.rating >= tgt : null)}</td><td>${fin(r.reviews) ? int.format(r.reviews) : '—'}</td><td>${hln(r.new_reviews)}</td></tr>` : ''; }).join('')}</tbody></table>
       <div class="owner">Latest captured week (${md(w)}) · target ${tgt}+ stars</div>` : '<div class="nofeed">No review figures captured yet.</div>';
-    return panel(`Google reviews: ${tgt}+ stars`, compact ? '' : 'Average stars, total reviews, new reviews last week', chips('sheet', 'google'), body);
+    return panel(`Google reviews: ${tgt}+ stars`, compact ? '' : 'Average stars, total reviews, new reviews last week', chips('revs'), body);
   }
   function rewardsBox(owner) {
     const p = periods(1)[0], l = p && loyalAt(p.weeks), ta = XTn('Active users'), te = XTn('Engaged users');
@@ -815,7 +874,8 @@ details.feeds .st2{font-size:10.5px}
     };
     const caseCell = (f, tgt) => (p) => { const o = cmpGrowth(p, f, tgt); return !o || !fin(o.d) ? '—' : (o.ces ? hln(o.d) : hlpS(o.d)) + dt(o.ok); };
     const caseRows = (f, tgt) => [
-      ['%', (p) => { const a = casesAgg(p.weeks, f); return a ? p1(a.g) : '—'; }],
+      ['CEs', (p) => { const a = casesAgg(p.weeks, f); return a ? int.format(a.ty) : '—'; }],
+      ['% vs PY', (p) => { const a = casesAgg(p.weeks, f); return a ? p1(a.g) : '—'; }],
       [hlRow('py', 'vs PY (CEs)'), withCmp('py', caseCell(f, tgt))],
       [hlRow('target', 'vs tgt (pts)'), withCmp('target', caseCell(f, tgt))],
       [hlRow('pp', 'vs prior (pts)'), withCmp('pp', caseCell(f, tgt))],
@@ -858,10 +918,10 @@ details.feeds .st2{font-size:10.5px}
     const foodP = panel(`Food COGS % H/(L) vs ${vs}`, `Target ≤ ${t.foodCostPct}% · actual / pts`, chips('me', 'toast'), `<div style="overflow-x:auto"><table class="xt">${thead}<tbody>${pctTable('food', t.foodCostPct)}</tbody></table></div>`);
     const labP = panel(`Labor % H/(L) vs ${vs}`, `Target ≤ ${t.laborPct}% · hourly labor (Toast) · actual / pts`, chips('toast'), `<div style="overflow-x:auto"><table class="xt">${thead}<tbody>${pctTable('labor', t.laborPct)}</tbody></table></div>`);
     const rw = repWeeks().slice(0, 3), tg = t.rating || 4.7;
-    const gP = panel('Google rating', `Target: ${tg}+ stars by location · latest captured weeks`, chips('sheet', 'google'),
+    const gP = panel('Google rating', `Target: ${tg}+ stars by location · latest captured weeks`, chips('revs'),
       `<div style="overflow-x:auto"><table class="xt"><thead><tr><th></th>${rw.map((w) => `<th colspan="2" title="${wkTitle(w)}">${md(w)}</th>`).join('')}</tr><tr><th></th>${rw.map(() => '<th>Stars</th><th>Count</th>').join('')}</tr></thead><tbody>${
         ORDER.map((l) => `<tr><td>${SHORT[l]}</td>${rw.map((w) => { const r = REP.find((x) => x.week_start === w && x.location === l); return r ? `<td>${fin(r.rating) ? r.rating.toFixed(1) : '—'}${dt(fin(r.rating) ? r.rating >= tg : null)}</td><td>${fin(r.reviews) ? int.format(r.reviews) : '—'}</td>` : '<td>—</td><td>—</td>'; }).join('')}</tr>`).join('')}</tbody></table></div>
-       ${rw.length < 3 ? '<div class="owner">Earlier weeks fill in as the workbook is captured each week (or once Google is connected).</div>' : ''}`);
+       ${rw.length < 3 ? '<div class="owner">Earlier weeks fill in as each week is entered.</div>' : ''}`);
     const p0 = ps[0];
     const gl = (f, tgt) => { const o = p0 && cmpGrowth(p0, f, tgt); return o ? `${p1(o.v)}${dt(o.ok)}` : '—'; };
     const ref = (f, tgt) => { const o = p0 && cmpGrowth(p0, f, tgt); return c === 'target' ? `target +${tgt}%` : c === 'py' ? (o ? `${hln(o.d)} CEs vs last year` : '') : (o && fin(o.ref) ? `prior period ${p1(o.ref)}` : ''); };
@@ -891,7 +951,7 @@ details.feeds .st2{font-size:10.5px}
   const FEEDS = {
     exec: [
       ['Store metrics — revenue, hourly labor %, food cost %', 'Toast · MarginEdge', 'connected', 'Targets: weekly taproom goals (workbook), labor / food % targets'],
-      ['Google reviews', 'Workbook today → Google Places API', 'needs', 'Waiting on Google Cloud billing OK'],
+      ['Google reviews', 'Typed weekly', 'manual', 'Weekly inputs tab; the workbook for weeks not entered there'],
       ['Rewards: active / engaged users', 'Thanx via Toast', 'connected', 'Active = members seen in 28 days; engaged = 2+ visit days. Sign-ups need Thanx itself. Targets typed'],
       ['Distribution — revenue', 'Ekos (+ workbook history before Apr 27)', 'connected', 'Weekly goal from the workbook'],
       ['Distribution — case vol % (total / IA / xIA)', 'VIP', 'connected', 'Growth goals from the workbook'],
@@ -907,12 +967,12 @@ details.feeds .st2{font-size:10.5px}
       ['Case vol % total / IA / xIA', 'VIP', 'connected', 'Same VIP weeks last year'],
       ['Palatine / Madison', 'Typed', 'manual', ''],
       ['Rewards', 'Thanx via Toast', 'connected', ''],
-      ['Google reviews', 'Workbook → Google Places API', 'needs', ''],
+      ['Google reviews', 'Typed weekly', 'manual', 'Weekly inputs tab'],
     ],
     byloc: [
       ['Revenue by location + brewery', 'Toast · Ekos · workbook goals', 'connected', ''],
       ['Food COGS % and labor % by location', 'MarginEdge · Toast', 'connected', ''],
-      ['Google rating and count by location', 'Workbook → Google Places API', 'needs', ''],
+      ['Google rating and count by location', 'Typed weekly', 'manual', 'Weekly inputs tab'],
       ['Case volume growth', 'VIP', 'connected', ''],
       ['Rewards: active / engaged users', 'Thanx via Toast', 'connected', ''],
       ['Golden Triangle — Free Pint coupon, $0.01 6-pack', 'Thanx via Toast (discount names)', 'connected', 'Confirm the Toast discount names'],
@@ -980,21 +1040,28 @@ details.feeds .st2{font-size:10.5px}
     spark('sp-prime', last12().map((w) => tapCost(weekRows(w)).prime), css('--s1'));
     // ---- distribution
     if (DY.length) {
+      // Headline = the selected week's CEs vs the same VIP week last year; then year to date and weekly POD growth.
       const ty = sum(DY, (r) => r.ce_ytd), ly = sum(DY, (r) => r.ce_ytd_ly), g = ly ? (ty / ly - 1) * 100 : null;
-      $('k-dist').innerHTML = int.format(ty) + '<small>CEs</small>';
-      pill('p-dist', g == null ? 'na' : g >= 0 ? 'good' : 'bad', g == null ? '' : `${g >= 0 ? '▲' : '▼'} ${sgn(g)}% YoY growth`);
+      const wk = casesAgg([state.week], A), pod = podGrowth(state.week);
+      $('u-dist').textContent = `${md(addDays(state.week, -1))} – ${md(addDays(state.week, 5))}`;
+      $('k-dist').innerHTML = wk ? int.format(wk.ty) + '<small>CEs</small>' : '—';
+      pill('p-dist', !wk ? 'na' : wk.g >= 0 ? 'good' : 'bad', !wk ? 'No VIP data for this week' : `${wk.g >= 0 ? '▲' : '▼'} ${sgn(wk.g)}% vs same week last year`);
+      const col = (v) => (v >= 0 ? 'good-t' : 'bad-t');
+      $('l-dist2').innerHTML = `<div><span>Year to date</span><span><b>${int.format(ty)}</b> CEs${g == null ? '' : ` <span class="${col(g)}">(${sgn(g)}%)</span>`}</span></div>`
+        + `<div title="${pod ? `Change in total PODs (VIP effective placements, year to date) from ${md(pod.from)} to ${md(pod.to)}` : 'Needs two weekly snapshots in the same year; snapshots start the week of Oct 26, 2026'}"><span>Weekly POD growth</span><span>${pod ? `<b class="${col(pod.d)}">${sgn(pod.d, 0)}</b> <span class="muted">to ${int.format(pod.n)}${pod.days !== 7 ? ` (${pod.days} days)` : ''}</span>` : '<span class="muted">—</span>'}</span></div>`
+        + (wk && isPrelim(state.week) ? '<div class="prelim">Preliminary: distributors are still reporting this week</div>' : '');
       const asOf = DY[0].as_of;
       $('l-brands').innerHTML = (CFG.brandGoals || []).map((b) => {
         const v = sum(DY.filter((r) => r.brand === b.brand || (b.match || []).includes(r.brand)), (r) => r.ce_ytd);
         return `<div><span>${esc(b.brand)}</span><span><b>${int.format(v)}</b> <span class="muted">/ ${k1(b.goal)} goal</span></span></div>`;
-      }).join('') + `<div class="muted" style="font-size:11.5px">Through ${md(asOf, { month: 'short', day: 'numeric', year: 'numeric' })}</div>`;
+      }).join('') + `<div class="muted" style="font-size:11.5px">Year to date through ${md(asOf, { month: 'short', day: 'numeric', year: 'numeric' })}</div>`;
       // whole VIP weeks only: the current, part-finished week would read as a collapse
-      const vw = [...new Set(DW.map((r) => r.week_start))].sort().filter((w) => w <= addDays(state.week, 6) && addDays(w, 6) <= asOf).slice(-12);
+      const vw = [...new Set(DW.map((r) => r.week_start))].sort().filter((w) => w <= state.week && addDays(w, 6) <= asOf).slice(-12);
       spark('sp-dist', vw.map((w) => sum(DW.filter((r) => r.week_start === w), (r) => r.ce)), css('--s1'));
-    } else { $('k-dist').textContent = '—'; pill('p-dist', 'na', 'VIP feed pending'); $('l-brands').innerHTML = ''; spark('sp-dist', []); }
+    } else { $('k-dist').textContent = '—'; pill('p-dist', 'na', 'VIP feed pending'); $('l-brands').innerHTML = ''; $('l-dist2').innerHTML = ''; spark('sp-dist', []); }
     // ---- reputation (Leadership Scorecard sheet). Headline = the average of each taproom's score for the week,
     // which is how the sheet's "Average Score" reads; the lines name the best and the one to watch.
-    const wkScore = (r) => r.rating_week ?? r.rating;
+    const wkScore = (r) => (r.rating_week || null) ?? r.rating;   // 0 = no new reviews that week: use the overall rating
     const rw = REP.filter((r) => r.week_start === state.week && wkScore(r) != null);
     if (rw.length) {
       const avg = sum(rw, wkScore) / rw.length;
@@ -1017,7 +1084,7 @@ details.feeds .st2{font-size:10.5px}
         el.setAttribute('aria-hidden', 'false'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Rating by taproom this week');
       }
     } else {
-      $('k-rep').textContent = '—'; pill('p-rep', 'na', 'Not in the sheet for this week');
+      $('k-rep').textContent = '—'; pill('p-rep', 'na', 'Not entered for this week');
       $('l-topn').textContent = 'Top'; $('l-top').textContent = '—'; $('l-watchn').textContent = 'Watch'; $('l-watch').textContent = '—'; spark('sp-rep', []);
     }
   }
@@ -1157,9 +1224,115 @@ details.feeds .st2{font-size:10.5px}
     }).sort((a, b) => b.ty - a.ty).slice(0, 8);
     const smax = Math.max(1, ...sts.map((x) => x.ty));
     $('states').innerHTML = sts.length ? `<div class="hd">Top markets outside ${esc(stateName(home))}, YTD CEs</div>` + sts.map((x) => `<div class="sr"><span class="st3">${esc(x.st)}</span><span class="bar"><i style="width:${x.ty / smax * 100}%"></i></span><span><b>${int.format(x.ty)}</b> ${x.g == null ? '<span class="muted">new</span>' : `<span class="${x.g >= 0 ? 'good-t' : 'bad-t'}">(${sgn(x.g)}%)</span>`}</span></div>`).join('') : '';
-    holiday();
+    rockBox();
   }
   const stateName = (s) => ({ IA: 'Iowa', NE: 'Nebraska', IL: 'Illinois', KS: 'Kansas', MN: 'Minnesota', MO: 'Missouri', WI: 'Wisconsin', ND: 'North Dakota', SD: 'South Dakota' }[s] || s);
+
+  // The Rock slot changes each quarter. Through the quarter the holiday pop-up runs in, the Rock is the live pacing chart;
+  // after that it is whatever was typed on the Weekly inputs tab for the selected week's quarter.
+  let ROCKS = {};
+  const qLabel = (k) => `${k.slice(5)} ${k.slice(0, 4)}`;
+  function rockBox() {
+    const q = bucket(state.week, 'quarter'), rk = ROCKS[q] || null, hq = CFG.holiday ? bucket(CFG.holiday.start, 'quarter') : '';
+    const live = !!hq && q <= hq;
+    $('t3-h').textContent = `Tier 3 — Growth Engines & ${q.slice(5)} Initiatives`;
+    $('hol').hidden = !live; $('rock').hidden = live;
+    if (live) {
+      $('hol-rock').textContent = q === hq ? `Rock of the quarter · ${qLabel(q)}${rk && rk.owner ? ' · ' + rk.owner : ''}` : '';
+      return holiday();
+    }
+    const cls = { 'On track': 'good', 'Done': 'good', 'At risk': 'warn', 'Off track': 'bad' }[rk && rk.status] || 'na';
+    $('rock').innerHTML = `<div class="ph"><div><span class="rocktag">Rock of the quarter · ${esc(qLabel(q))}</span><h3>${rk ? esc(rk.title) : 'Not set yet'}</h3>${rk && rk.metric ? `<div class="sub">${esc(rk.metric)}</div>` : ''}</div></div>`
+      + (rk ? `<div class="rockv num">${esc(rk.actual || '—')}</div>${rk.status ? `<span class="pill ${cls}">${esc(rk.status)}</span>` : ''}
+          <div class="mile"><div><span>Goal</span><b>${esc(rk.goal || 'Not set')}</b></div><div><span>Owner</span><b>${esc(rk.owner || 'Not set')}</b></div></div>
+          <div class="owner">Entered by ${esc(rk.by || '')}${rk.at ? ', ' + new Date(rk.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</div>`
+        : `<div class="nofeed">The ${esc(qLabel(q))} Rock gets added on the Weekly inputs tab after the quarterly.</div>`);
+  }
+
+  // ---------------------------------------------------------------- Weekly inputs (typed in the portal, kept by the sign-in backend)
+  let REP0 = null, TYPED = {};
+  function applyInputs(j) {
+    if (!REP0) REP0 = REP.map((r) => ({ ...r }));
+    TYPED = {}; ROCKS = {};
+    (j.reviews || []).forEach((e) => { TYPED[e.period] = e; });
+    (j.rocks || []).forEach((e) => { ROCKS[e.period] = { ...e.data, by: e.by, at: e.at }; });
+    const m = new Map(REP0.map((r) => [r.week_start + '|' + r.location, { ...r }]));
+    Object.keys(TYPED).sort().forEach((w) => Object.entries(TYPED[w].data || {}).forEach(([loc, v]) => {
+      const k = w + '|' + loc, r = m.get(k) || { week_start: w, location: loc, rating_week: null, rating: null, new_reviews: null, reviews: null };
+      if (v.week != null) r.rating_week = v.week;
+      if (v.overall != null) r.rating = v.overall;
+      if (v.count != null) { r.reviews = v.count; const pv = m.get(addDays(w, -7) + '|' + loc); r.new_reviews = pv && fin(pv.reviews) ? Math.max(0, v.count - pv.reviews) : r.new_reviews; }
+      m.set(k, r);
+    }));
+    REP = [...m.values()].sort((a, b) => (a.week_start < b.week_start ? -1 : a.week_start > b.week_start ? 1 : 0));
+  }
+  async function loadInputs() {
+    const api = window.__esApi; if (!api) return;
+    try { const j = await api({ a: 'inputs' }); if (!j || !j.ok) return; applyInputs(j); render(); window.__esInputsReady && window.__esInputsReady(); }
+    catch (e) { console.error(e); }     // the scorecard still works without the typed entries
+  }
+  let formReady = false;
+  function renderInputs() {
+    const wkSel = $('in-week'), qSel = $('in-q');
+    if (!formReady) {
+      formReady = true;
+      const now = new Date(), today = iso(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+      const thisMon = addDays(today, -((D(today).getUTCDay() + 6) % 7));
+      for (let i = 1; i <= 8; i++) { const w = addDays(thisMon, -7 * i); wkSel.add(new Option(wkTitle(w), w)); }
+      const q0 = bucket(thisMon, 'quarter'), step = (q, n) => { const t = +q.slice(0, 4) * 4 + (+q.slice(6) - 1) + n; return `${Math.floor(t / 4)}-Q${t % 4 + 1}`; };
+      [0, 1, -1].forEach((n) => { const q = step(q0, n); qSel.add(new Option(qLabel(q), q)); });
+      wkSel.onchange = fillReviews; qSel.onchange = fillRock;
+      $('in-rev').addEventListener('input', showNew);
+      $('in-rev-save').onclick = saveReviews; $('in-rk-save').onclick = saveRock;
+    }
+    fillReviews(); fillRock();
+  }
+  const say = (id, t, cls) => { const e = $(id); e.textContent = t || ''; e.className = 'msg ' + (cls || ''); };
+  const stamp = (e) => (e ? `Last saved by ${e.by}, ${new Date(e.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '');
+  function fillReviews() {
+    const w = $('in-week').value;
+    $('in-rev').innerHTML = ORDER.map((l) => {
+      const r = REP.find((x) => x.week_start === w && x.location === l) || {}, pv = REP.find((x) => x.week_start === addDays(w, -7) && x.location === l) || {};
+      const box = (k, v, a, ph) => `<td><input type="number" inputmode="decimal" data-k="${k}" ${a} value="${fin(v) ? v : ''}" placeholder="${fin(ph) ? 'was ' + ph : ''}" aria-label="${esc(l)} ${{ week: 'stars this week', overall: 'overall rating', count: 'total reviews' }[k]}"></td>`;
+      return `<tr data-loc="${esc(l)}" data-prev="${fin(pv.reviews) ? pv.reviews : ''}"><td><b>${esc(l)}</b></td>${box('week', r.rating_week || null, 'min="1" max="5" step="0.1"')}${box('overall', r.rating, 'min="1" max="5" step="0.1"', pv.rating)}${box('count', r.reviews, 'min="0" step="1"', pv.reviews)}<td class="num" data-new></td></tr>`; }).join('');
+    showNew(); say('in-rev-msg', stamp(TYPED[w]));
+  }
+  function showNew() {
+    $('in-rev').querySelectorAll('tr').forEach((tr) => { const c = tr.querySelector('[data-k=count]').value, p = tr.dataset.prev;
+      const d = c !== '' && p !== '' ? +c - +p : null, el = tr.querySelector('[data-new]');
+      el.textContent = d == null ? '—' : d < 0 ? 'Lower than last week' : int.format(d); el.classList.toggle('warn-t', d != null && d < 0); });
+  }
+  async function send(btn, msg, body) {
+    $(btn).disabled = true; say(msg, 'Saving…');
+    try {
+      const j = await window.__esApi(body);
+      if (!j || !j.ok) { say(msg, 'Not saved: ' + ((j && j.error) || 'the sign-in service gave no reason') + '.', 'bad'); return false; }
+      applyInputs(j); render(); return true;
+    } catch { say(msg, 'Not saved: could not reach the sign-in service. Check your connection and try again.', 'bad'); return false; }
+    finally { $(btn).disabled = false; }
+  }
+  async function saveReviews() {
+    const w = $('in-week').value, data = {}; let bad = null;
+    $('in-rev').querySelectorAll('tr').forEach((tr) => { const o = {};
+      tr.querySelectorAll('input').forEach((i) => { if (!i.checkValidity() && !bad) bad = i; if (i.value !== '') o[i.dataset.k] = +i.value; });
+      if (Object.keys(o).length) data[tr.dataset.loc] = o; });
+    if (bad) { bad.reportValidity(); return; }
+    if (!Object.keys(data).length) return say('in-rev-msg', 'Nothing to save yet.', 'bad');
+    if (await send('in-rev-save', 'in-rev-msg', { a: 'save', kind: 'reviews', period: w, data })) { fillReviews(); say('in-rev-msg', 'Saved for ' + wkTitle(w) + '.', 'good'); }
+  }
+  function fillRock() {
+    const q = $('in-q').value, r = ROCKS[q] || {};
+    ['title', 'owner', 'metric', 'goal', 'actual', 'status'].forEach((k) => { $('rk-' + k).value = r[k] || ''; });
+    if (!r.title && CFG.holiday && q === bucket(CFG.holiday.start, 'quarter')) { $('rk-title').value = CFG.holiday.title; }
+    say('in-rk-msg', stamp(r.by ? r : null));
+  }
+  async function saveRock() {
+    const q = $('in-q').value, data = {};
+    ['title', 'owner', 'metric', 'goal', 'actual', 'status'].forEach((k) => { data[k] = $('rk-' + k).value.trim(); });
+    if (!data.title) { $('rk-title').focus(); return say('in-rk-msg', 'Give the Rock a name first.', 'bad'); }
+    if (await send('in-rk-save', 'in-rk-msg', { a: 'save', kind: 'rock', period: q, data })) { fillRock(); say('in-rk-msg', 'Saved for ' + qLabel(q) + '.', 'good'); }
+  }
+  window.__esRenderInputs = renderInputs;
 
   // Holiday pacing, by week. Goal and last season come from the workbook's VMBG Targets tab (weekly, per taproom);
   // this season's guests come from Toast. Cumulative from the kickoff week.
@@ -1226,7 +1399,7 @@ details.feeds .st2{font-size:10.5px}
     $('hol-note').textContent = (lastData ? `Guests to date vs. the goal for the same days. ` : '') + (missing.length ? `No VMBG targets in the sheet for ${missing.join(' or ')}.` : '');
   }
 
-  window.__esStart = () => load().catch((e) => { $('app').insertAdjacentHTML('afterbegin', `<p class="err">Could not load the scorecard: ${esc(e.message)}</p>`); console.error(e); });
+  window.__esStart = () => load().then(loadInputs).catch((e) => { $('app').insertAdjacentHTML('afterbegin', `<p class="err">Could not load the scorecard: ${esc(e.message)}</p>`); console.error(e); });
 })();
 </script>
 
@@ -1414,7 +1587,7 @@ details.feeds .st2{font-size:10.5px}
   }
   function buildNav(a, w) {
     // views: Scorecard | Data sources | Usage (Admins only — the backend checks too)
-    const views = [['app', 'Dashboard'], ['exec', 'Execution Card'], ['weekly', 'Weekly Scorecard'], ['byloc', 'By Location'], ['sources', 'Data sources']].concat(/^admin$/i.test(a.role || '') && a.sid ? [['usage', 'Usage']] : []);
+    const views = [['app', 'Dashboard'], ['exec', 'Execution Card'], ['weekly', 'Weekly Scorecard'], ['byloc', 'By Location'], ['inputs', 'Weekly inputs'], ['sources', 'Data sources']].concat(/^admin$/i.test(a.role || '') && a.sid ? [['usage', 'Usage']] : []);
     const links = {};
     const show = (v) => {
       views.forEach(([id]) => { $(id).hidden = id !== v; links[id].classList.toggle('on', id === v); });
@@ -1426,10 +1599,12 @@ details.feeds .st2{font-size:10.5px}
         c.hidden = !period;
       });
       $('lbl-week').textContent = xv ? 'Through' : 'Period';
-      if (v === 'usage') showUsage(a); else if (v === 'sources') window.__esRenderSources(); else if (window.__esRenderViews) window.__esRenderViews();
+      if (v === 'usage') showUsage(a); else if (v === 'inputs') window.__esRenderInputs(); else if (v === 'sources') window.__esRenderSources(); else if (window.__esRenderViews) window.__esRenderViews();
       window.scrollTo(0, 0);
     };
     views.forEach(([id, label]) => { const l = document.createElement('a'); l.href = '#'; l.textContent = label; l.onclick = (e) => { e.preventDefault(); show(id); }; links[id] = l; w.append(l); });
+    links.inputs.hidden = true;                    // shown once the sign-in service answers for typed entries
+    window.__esInputsReady = () => { links.inputs.hidden = false; };
     links.app.classList.add('on');
   }
   let started = false;
@@ -1445,6 +1620,7 @@ details.feeds .st2{font-size:10.5px}
     buildNav(a, $('tabs'));
     const so = document.createElement('a'); so.href = '#'; so.textContent = 'Sign out'; w.append(so);
     so.onclick = (e) => { e.preventDefault(); forget(); try { google.accounts.id.disableAutoSelect(); } catch {} location.reload(); };
+    window.__esApi = (body) => post({ ...body, s: (read() || a).sid });
     window.__esStart();
   }
   function lockUI(msg) {
@@ -1479,7 +1655,14 @@ details.feeds .st2{font-size:10.5px}
   };
   window.__esGsiFail = () => setErr('The Google sign-in button could not load. Open this page directly in Chrome or Safari (not inside Gmail or Messages) and try again.');
 
-  if (local) { started = true; document.documentElement.classList.remove('locked'); const w = $('who'); w.hidden = true; buildNav({ role: '' }, $('tabs')); window.__esStart(); return; }   // Troy's local preview
+  // Local preview: typed entries are kept in this browser only, so trying the form never touches the real ones.
+  async function localApi(b) {
+    let d; try { d = JSON.parse(localStorage.getItem('execsc_inputs') || 'null'); } catch {}
+    d = d || { reviews: [], rocks: [] };
+    if (b.a === 'save') { const k = b.kind === 'rock' ? 'rocks' : 'reviews'; d[k] = d[k].filter((e) => e.period !== b.period).concat({ period: b.period, by: 'Local preview', at: new Date().toISOString(), data: b.data }); try { localStorage.setItem('execsc_inputs', JSON.stringify(d)); } catch {} }
+    return { ok: true, ...d };
+  }
+  if (local) { started = true; document.documentElement.classList.remove('locked'); const w = $('who'); w.hidden = true; buildNav({ role: '' }, $('tabs')); window.__esApi = localApi; window.__esStart(); return; }   // Troy's local preview
   const a = read();
   if (a && a.sid && a.bundle) {
     unlock(a);                                     // open right away from the remembered key, then re-check the roster
